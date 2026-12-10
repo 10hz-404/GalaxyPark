@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type PropsWithChildren,
 } from "react";
+import { openOriginalPhotoCache, readOriginalPhoto, rememberOriginalPhoto } from "./original-photo-cache";
 import styles from "./OriginalPhotoViewer.module.css";
 
 interface OriginalPhoto {
@@ -21,19 +22,8 @@ interface OriginalPhoto {
 interface OriginalPhotoSource {
   url: string;
   fromCache: boolean;
-}
-
-async function readCachedPhoto(url: string, signal: AbortSignal): Promise<Blob | null> {
-  try {
-    const original = new URL(url, window.location.href);
-    if (original.origin !== window.location.origin) return null;
-
-    const response = await fetch(original, { cache: "only-if-cached", mode: "same-origin", signal });
-    return response.ok ? await response.blob() : null;
-  } catch {
-    // 浏览器可能用网络错误表示缓存未命中。
-    return null;
-  }
+  onDecoded?: () => void;
+  discard?: () => void;
 }
 
 const refractionMask = `url("data:image/svg+xml,${encodeURIComponent(`
@@ -75,26 +65,51 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
   const [photo, setPhoto] = useState<OriginalPhoto | null>(null);
   const [source, setSource] = useState<OriginalPhotoSource | null>(null);
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
-  const showLoadingFeedback = source?.fromCache === false;
+  const [showLoadingFeedback, setShowLoadingFeedback] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !photo) return;
 
     const controller = new AbortController();
-    let cachedUrl: string | undefined;
+    const canUpdate = () => !controller.signal.aborted && dialog.open && !dialog.hasAttribute("data-closing");
+    let objectUrl: string | undefined;
 
-    void readCachedPhoto(photo.url, controller.signal).then((cached) => {
-      if (controller.signal.aborted || !dialog.open || dialog.hasAttribute("data-closing")) return;
+    async function loadOriginal(url: string) {
+      const cache = await openOriginalPhotoCache(url);
+      const cached = cache && await readOriginalPhoto(cache, url);
+      if (!canUpdate()) return;
+      if (cache && cached) {
+        objectUrl = URL.createObjectURL(cached);
+        setSource({ url: objectUrl, fromCache: true, discard: () => { void cache.delete(url).catch(() => {}); } });
+        return;
+      }
 
-      // 直接显示缓存中的原文件，避免再次请求时触发缓存重新验证。
-      cachedUrl = cached ? URL.createObjectURL(cached) : undefined;
-      setSource({ url: cachedUrl ?? photo.url, fromCache: cachedUrl !== undefined });
+      setShowLoadingFeedback(true);
+      if (!cache) {
+        setSource({ url, fromCache: false });
+        return;
+      }
+
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error("原图请求失败");
+      const blob = await response.blob();
+      if (!canUpdate()) return;
+      objectUrl = URL.createObjectURL(blob);
+      setSource({
+        url: objectUrl,
+        fromCache: false,
+        onDecoded: () => { void rememberOriginalPhoto(cache, url, blob, response.headers); },
+      });
+    }
+
+    void loadOriginal(photo.url).catch(() => {
+      if (canUpdate()) setStatus("error");
     });
 
     return () => {
       controller.abort();
-      if (cachedUrl) URL.revokeObjectURL(cachedUrl);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [photo]);
 
@@ -108,9 +123,12 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     function finish(nextStatus: "loaded" | "error") {
       if (!active || !dialog?.open || dialog.hasAttribute("data-closing")) return;
       if (nextStatus === "error" && source?.fromCache && photo) {
+        source.discard?.();
+        setShowLoadingFeedback(true);
         setSource({ url: photo.url, fromCache: false });
         return;
       }
+      if (nextStatus === "loaded") source?.onDecoded?.();
       setStatus(nextStatus);
     }
 
@@ -139,6 +157,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     if (!fromPointer) button.focus({ preventScroll: true });
 
     setStatus("loading");
+    setShowLoadingFeedback(false);
     setSource(null);
     setPhoto({
       url,

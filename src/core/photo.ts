@@ -1,6 +1,6 @@
 import fg from "fast-glob";
 import { readFile } from "node:fs/promises";
-import { readPhotoUrls } from "../../scripts/photo-content.mjs";
+import { readPhotoSlug, readPhotoTitle, readPhotoUrls } from "../../scripts/photo-content.mjs";
 
 let albums: Promise<Photo[]> | undefined;
 
@@ -12,15 +12,10 @@ async function readAlbums() {
   const photos = await Promise.all(
     files.map(async (file): Promise<Photo> => {
       const raw = await readFile(file, "utf8");
-      const title = /\[title\]\s*\n"([^"]+)"/m.exec(raw)?.[1] ?? "";
+      const title = readPhotoTitle(raw);
       return {
         title,
-        slug: title
-          .toLowerCase()
-          .replace(/\s+/g, "-")
-          .replace(/[^a-z0-9-]/g, "")
-          .replace(/-+/g, "-")
-          .replace(/^-+|-+$/g, ""),
+        slug: readPhotoSlug(raw, title),
         date: /\[date\]\s*\n"([^"]+)"/m.exec(raw)?.[1] ?? "",
         content: /\[content\]\s*\n([\s\S]*)/m.exec(raw)?.[1]?.trim() ?? "",
         photoUrls: readPhotoUrls(raw),

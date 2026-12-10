@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>组图编辑器 · Galaxy Park</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>组图编辑器</h1>
+        <p>为 Galaxy Park 新建相册，图片和相册文本会直接保存到项目目录。</p>
+      </header>
+      <form id="editor">
+        <div class="editor-grid">
+          <section class="details" aria-labelledby="details-heading">
+            <h2 id="details-heading">相册信息</h2>
+            <label for="title">标题</label>
+            <input id="title" name="title" type="text" required placeholder="输入相册标题">
+            <label for="date">拍摄日期</label>
+            <input id="date" name="date" type="date" required>
+            <label for="content">内容 <span class="muted">（可选）</span></label>
+            <textarea id="content" name="content" rows="7" placeholder="写几句关于这组照片的话"></textarea>
+          </section>
+          <section class="photos" aria-labelledby="photos-heading">
+            <div class="section-heading">
+              <h2 id="photos-heading">图片顺序</h2>
+              <span id="count" class="muted"></span>
+            </div>
+            <button class="dropzone" id="add-files" type="button">
+              <strong>添加图片</strong>
+              <span>点击选择或将文件拖到这里</span>
+            </button>
+            <input id="files" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif" multiple hidden>
+            <p class="hint">支持 JPG、PNG、WebP、GIF、AVIF。拖动图片可调整顺序，第一张用作封面。</p>
+            <ol id="photo-list" class="photo-list"></ol>
+          </section>
+        </div>
+        <footer>
+          <div class="result">
+            <p id="status" role="status"></p>
+            <ul id="outputs" hidden></ul>
+          </div>
+          <button class="primary" id="generate" type="submit">生成组图</button>
+        </footer>
+      </form>
+    </main>
+  </body>
+</html>

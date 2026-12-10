@@ -14,6 +14,13 @@ pnpm lint
 
 照片原文件放在 `public/photos/`，相册的标题、日期和照片顺序由 `content/photos/*.txt` 控制。新增照片和更新相册后，在运行中的开发环境可以执行 `pnpm optimize-images`，然后刷新页面。构建会自动生成响应式图片。移动端首页使用渐进式 JPEG，其余响应式图片使用 WebP。
 
+### 新增并发布组图
+
+1. 首次使用先运行 `pnpm install --frozen-lockfile`。双击项目根目录的 `打开组图编辑器.cmd`，在打开的本机网页填写标题、拍摄日期和内容。
+2. 添加图片并拖动排序，第一张是封面。点「生成组图」，页面会给出 `public/photos/<编号>/` 和 `content/photos/<编号>.txt`，原图按顺序编号。
+3. 可选在本地运行 `pnpm build` 检查相册和响应式图片生成结果。
+4. 将这两个路径提交并推送到 `master`。Vercel 会自动构建和发布。部署完成后在站点的摄影页打开新相册检查。
+
 ### 首页主图加载模式
 
 `HOME_IMAGE_MODE` 默认为 `progressive`，首页依次显示低清预览、响应式高清图和原图。需要节省带宽时，在项目根目录的 `.env.local` 或构建环境中设置 `HOME_IMAGE_MODE=bandwidth`，首页只请求一张响应式主图。更改后重启开发服务或重新构建静态站点。
