@@ -31,6 +31,8 @@ pnpm lint
 pnpm build
 ```
 
+站点统计默认关闭。需要启用 Vercel Web Analytics 和 Microsoft Clarity 时，在构建环境中设置 `ENABLE_SITE_ANALYTICS=1` 后重新部署。
+
 将完整的 `out/` 目录部署到静态服务器。带内容指纹的 `/_images/` 和 `/_next/static/` 适合一年缓存，HTML 以及未带指纹的原始资源使用短缓存或重新验证。Vercel 会读取 `vercel.json` 中的缓存规则。自建服务器可使用以下 Nginx 配置片段，替换 `root` 为实际目录，并保留已配置的 MIME 映射。
 
 ```nginx

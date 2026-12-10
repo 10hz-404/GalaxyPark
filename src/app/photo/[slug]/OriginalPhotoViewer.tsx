@@ -8,8 +8,8 @@ import {
   type CSSProperties,
   type MouseEvent,
   type PropsWithChildren,
+  type SyntheticEvent,
 } from "react";
-import { openOriginalPhotoCache, readOriginalPhoto, rememberOriginalPhoto } from "./original-photo-cache";
 import styles from "./OriginalPhotoViewer.module.css";
 
 interface OriginalPhoto {
@@ -19,12 +19,8 @@ interface OriginalPhoto {
   aspectRatio: number;
 }
 
-interface OriginalPhotoSource {
-  url: string;
-  fromCache: boolean;
-  onDecoded?: () => void;
-  discard?: () => void;
-}
+const slowLoadDelay = 20_000;
+const closeFallbackDelay = 220;
 
 const refractionMask = `url("data:image/svg+xml,${encodeURIComponent(`
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 220" preserveAspectRatio="none">
@@ -61,83 +57,55 @@ function LiquidRefraction({ src }: { src: string }) {
 export function OriginalPhotoViewer({ children }: PropsWithChildren) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const originalRef = useRef<HTMLImageElement>(null);
+  const loadedUrls = useRef(new Set<string>());
   const pointerTrigger = useRef<HTMLButtonElement | null>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
   const [photo, setPhoto] = useState<OriginalPhoto | null>(null);
-  const [source, setSource] = useState<OriginalPhotoSource | null>(null);
-  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "slow" | "loaded" | "error">("loading");
   const [showLoadingFeedback, setShowLoadingFeedback] = useState(false);
+  const [retry, setRetry] = useState(0);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || !photo) return;
-
-    const controller = new AbortController();
-    const canUpdate = () => !controller.signal.aborted && dialog.open && !dialog.hasAttribute("data-closing");
-    let objectUrl: string | undefined;
-
-    async function loadOriginal(url: string) {
-      const cache = await openOriginalPhotoCache(url);
-      const cached = cache && await readOriginalPhoto(cache, url);
-      if (!canUpdate()) return;
-      if (cache && cached) {
-        objectUrl = URL.createObjectURL(cached);
-        setSource({ url: objectUrl, fromCache: true, discard: () => { void cache.delete(url).catch(() => {}); } });
-        return;
-      }
-
-      setShowLoadingFeedback(true);
-      if (!cache) {
-        setSource({ url, fromCache: false });
-        return;
-      }
-
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error("原图请求失败");
-      const blob = await response.blob();
-      if (!canUpdate()) return;
-      objectUrl = URL.createObjectURL(blob);
-      setSource({
-        url: objectUrl,
-        fromCache: false,
-        onDecoded: () => { void rememberOriginalPhoto(cache, url, blob, response.headers); },
-      });
-    }
-
-    void loadOriginal(photo.url).catch(() => {
-      if (canUpdate()) setStatus("error");
-    });
-
-    return () => {
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [photo]);
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     const image = originalRef.current;
-    if (!dialog || !image || !photo || !source) return;
+    if (!dialog || !image || !photo || status !== "loading") return;
 
-    let active = true;
-
-    function finish(nextStatus: "loaded" | "error") {
-      if (!active || !dialog?.open || dialog.hasAttribute("data-closing")) return;
-      if (nextStatus === "error" && source?.fromCache && photo) {
-        source.discard?.();
-        setShowLoadingFeedback(true);
-        setSource({ url: photo.url, fromCache: false });
-        return;
-      }
-      if (nextStatus === "loaded") source?.onDecoded?.();
-      setStatus(nextStatus);
-    }
-
-    void image.decode().then(() => finish("loaded"), () => finish("error"));
+    const isPending = () => originalRef.current === image && !image.complete &&
+      dialog.open && !dialog.hasAttribute("data-closing");
+    // 已经显示过的原图复开时先保留静态预览，避免缓存读取期间闪出特效。
+    const frame = window.requestAnimationFrame(() => {
+      if (isPending() && !loadedUrls.current.has(image.src)) setShowLoadingFeedback(true);
+    });
+    const slowTimer = window.setTimeout(() => {
+      if (!isPending()) return;
+      setShowLoadingFeedback(false);
+      setStatus("slow");
+    }, slowLoadDelay);
 
     return () => {
-      active = false;
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(slowTimer);
     };
-  }, [photo, source]);
+  }, [photo, retry, status]);
+
+  const originalSrc = photo && retry && photo.url.startsWith("/photos/")
+    ? `${photo.url}${photo.url.includes("?") ? "&" : "?"}retry=${retry}`
+    : photo?.url;
+
+  function finishPhoto(event: SyntheticEvent<HTMLImageElement>, result: "loaded" | "error") {
+    const dialog = dialogRef.current;
+    const image = event.currentTarget;
+    if (image !== originalRef.current || !dialog?.open || dialog.hasAttribute("data-closing")) return;
+    if (result === "loaded") {
+      loadedUrls.current.add(image.src);
+    } else {
+      loadedUrls.current.delete(image.src);
+      setShowLoadingFeedback(false);
+    }
+    setStatus(result);
+  }
 
   function openPhoto(event: MouseEvent<HTMLDivElement>) {
     const dialog = dialogRef.current;
@@ -158,7 +126,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
 
     setStatus("loading");
     setShowLoadingFeedback(false);
-    setSource(null);
+    setRetry(0);
     setPhoto({
       url,
       alt: thumbnail?.alt ?? "原图",
@@ -175,9 +143,19 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
 
     dialog.setAttribute("data-closing", "");
     const animations = dialog.getAnimations?.() ?? [];
-    void Promise.allSettled(animations.map(({ finished }) => finished)).then(() => {
+    if (animations.length === 0) {
       dialog.close();
-    });
+      return;
+    }
+    const finishClose = () => {
+      if (closeTimer.current !== timer) return;
+      closeTimer.current = undefined;
+      window.clearTimeout(timer);
+      if (dialog.open) dialog.close();
+    };
+    const timer = window.setTimeout(finishClose, closeFallbackDelay);
+    closeTimer.current = timer;
+    void Promise.allSettled(animations.map(({ finished }) => finished)).then(finishClose);
   }
 
   return (
@@ -205,14 +183,13 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
           if (trigger && document.activeElement === trigger) trigger.blur();
           pointerTrigger.current = null;
           setPhoto(null);
-          setSource(null);
         }}
       >
-        {photo && status !== "error" ? (
+        {photo ? (
           <div
             className={styles.photoFrame}
             data-ready={status === "loaded" ? "" : undefined}
-            data-cache-hit={source?.fromCache ? "" : undefined}
+            data-loading-feedback={showLoadingFeedback ? "" : undefined}
             style={{ "--photo-ratio": photo.aspectRatio } as CSSProperties}
           >
             <div
@@ -226,15 +203,18 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
                 </div>
               ) : null}
             </div>
-            {source ? (
+            {status !== "error" ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
+                key={retry}
                 ref={originalRef}
-                src={source.url}
+                src={originalSrc}
                 alt={photo.alt}
                 decoding="async"
                 className={styles.image}
                 data-loaded={status === "loaded" ? "" : undefined}
+                onLoad={(event) => finishPhoto(event, "loaded")}
+                onError={(event) => finishPhoto(event, "error")}
               />
             ) : null}
             {status === "loading" && showLoadingFeedback ? (
@@ -243,10 +223,17 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
                 <span className={styles.loadingDots} aria-hidden="true">...</span>
               </p>
             ) : null}
+            {status === "slow" || status === "error" ? (
+              <div className={styles.status}>
+                <span role="status">{status === "slow" ? "原图加载较慢" : "原图加载失败"}</span>
+                <button type="button" onClick={() => {
+                  setShowLoadingFeedback(false);
+                  setRetry(Date.now());
+                  setStatus("loading");
+                }}>重试</button>
+              </div>
+            ) : null}
           </div>
-        ) : null}
-        {photo && status === "error" ? (
-          <p role="status" className={styles.status}>原图加载失败</p>
         ) : null}
       </dialog>
     </>
