@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
 import { Suspense } from "react";
-import { Provider } from "./provider";
 import { Navbar } from "@/components/Navbar";
 import { WeChatGuide } from "@/components/WeChatGuide";
 import CustomCursor from "@/components/CustomCursor";
@@ -15,7 +14,7 @@ import { Analytics } from "@vercel/analytics/next";
 const neueMachina = localFont({
   src: [
     {
-      path: "../../public/fonts/NeueMachina/PPNeueMachina-PlainRegular.otf",
+      path: "../../public/fonts/NeueMachina/PPNeueMachina-PlainRegular.woff2",
       weight: "400",
       style: "normal",
     },
@@ -27,24 +26,13 @@ const neueMachina = localFont({
 const smileySans = localFont({
   src: [
     {
-      path: "../../public/fonts/SmileySans/SmileySans-Oblique.ttf",
+      path: "../../public/fonts/SmileySans/SmileySans-Oblique.ttf.woff2",
       weight: "400",
       style: "normal",
     },
   ],
   variable: "--font-smiley-sans",
-});
-
-// 添加本地IBMPlexSansCondensed-Medium字体
-const ibmPlexSansCondensed = localFont({
-  src: [
-    {
-      path: "../../public/fonts/IBMPlexSansSC-Medium/IBMPlexSansSC-Medium.ttf",
-      weight: "600",
-      style: "normal",
-    },
-  ],
-  variable: "--font-ibm-plex-sans-sc",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -59,24 +47,17 @@ export default function RootLayout({
 }>) {
   const shouldLoadClarity = process.env.NODE_ENV === "production";
 
+  // 浏览器扩展可能在 React 接管页面之前给根节点写入属性。
   return (
     <html
       lang="en"
-      className={`${ibmPlexSansCondensed.variable} ${smileySans.variable} ${neueMachina.variable} antialiased`}
+      className={`${smileySans.variable} ${neueMachina.variable} antialiased`}
+      suppressHydrationWarning
     >
       <head>
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-        />
-        {/* 预加载首页 preview 图片，提前开始下载 */}
-        <link rel="preload" as="image" href="/content/Home-preview.jpg" />
-        {/* 原图 3MB，使用较低优先级预加载，不阻塞其他资源 */}
-        <link
-          rel="preload"
-          as="image"
-          href="/content/Home.jpeg"
-          fetchPriority="low"
         />
       </head>
       <body>
@@ -92,35 +73,22 @@ export default function RootLayout({
             `}
           </Script>
         ) : null}
-        <Provider>
-          {/* NProgress 进度条 */}
-          <Suspense fallback={null}>
-            <NProgressBar />
-          </Suspense>
-          {/* 导航栏 */}
-          <Navbar />
-          <WeChatGuide />
+        <Suspense fallback={null}>
+          <NProgressBar />
+        </Suspense>
+        <Navbar />
+        <WeChatGuide />
 
-          <main className="px-6 pt-20 pb-10 text-cream xl:px-10 ">
-            <div className="max-w-md mx-auto mt-5 xl:max-w-7xl">
-              {/* 主体内容 */}
-              {children}
-
-              {/* 页脚 */}
-              <div className="block xl:hidden">
-                <Footer />
-              </div>
+        <main className="px-6 pt-20 pb-10 text-cream xl:px-10">
+          <div className="max-w-md mx-auto mt-5 xl:max-w-7xl">
+            {children}
+            <div className="block xl:hidden">
+              <Footer />
             </div>
-          </main>
-
-          {/* 鼠标光标 - 只在xl断点(1280px)及以上显示 */}
-          <div className="hidden xl:block">
-            <CustomCursor />
           </div>
+        </main>
 
-          {/* 滚动回到顶部按钮 */}
-          {/* <ScrollToTop /> */}
-        </Provider>
+        <CustomCursor />
       </body>
     </html>
   );

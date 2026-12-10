@@ -1,107 +1,88 @@
-"use client";
-
-import { Skeleton } from "@heroui/react";
-import { useEffect, useMemo, memo, useRef, useState } from "react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
+import type { WebImage } from "@/core/images";
 import styles from "./gallery.module.css";
-
-// 内联 slugify 以避免客户端组件导入服务端特定的 core 模块
-function slugify(str: string) {
-  return str
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9\-]/g, "")
-    .replace(/-+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
 
 interface MasonryGridProps {
   photos: Photo[];
+  images: Record<string, WebImage>;
 }
 
-// 拆分子组件 + React.memo，避免父组件更新时所有子项重新渲染
-const MasonryItem = memo(function MasonryItem({
-  photo,
-  originalIndex,
-}: {
-  photo: Photo;
-  originalIndex: number;
-}) {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const imageRef = useRef<HTMLImageElement | null>(null);
-  const coverUrl = photo.photoUrls[0];
-  const coverAspectRatio = photo.coverAspectRatio ?? 1.5;
+export default function MasonryGrid({ photos, images }: MasonryGridProps) {
+  const columns = [
+    { height: 0, count: 0 },
+    { height: 0, count: 0 },
+  ];
 
-  useEffect(() => {
-    setIsLoaded(false);
-  }, [coverUrl]);
+  const nominalCoverWidth = 160;
+  const mobileGap = 8;
+  const covers = photos.map((photo) => {
+    const [coverUrl] = photo.photoUrls;
+    const image = images[coverUrl];
+    const aspectRatio = image ? image.width / image.height : 1.5;
+    // 用等宽卡片的相对高度排列两列，实际像素位置由容器宽度确定。
+    const [left, right] = columns.map(({ height, count }) => height * nominalCoverWidth + count * mobileGap);
+    const columnIndex = left <= right ? 0 : 1;
+    const column = columns[columnIndex];
+    const top = column.height;
+    const row = column.count;
 
-  useEffect(() => {
-    if (imageRef.current?.complete) {
-      setIsLoaded(true);
-    }
-  }, [coverUrl]);
+    column.height += 1 / aspectRatio;
+    column.count++;
 
-  // 缓存 href 和 style，避免每次渲染创建新对象
-  const href = useMemo(() => `/photo/${slugify(photo.title)}`, [photo.title]);
-  const delayStyle = useMemo(
-    () => ({ "--delay": `${originalIndex * 100}ms` }) as React.CSSProperties,
-    [originalIndex],
-  );
-
-  return (
-    <div className={styles["animate-in"]} style={delayStyle}>
-      <Link
-        href={href}
-        prefetch={false}
-        className="relative block overflow-hidden group rounded-2xl"
-        style={{ aspectRatio: String(coverAspectRatio) }}
-      >
-        <Skeleton
-          className={`absolute inset-0 rounded-2xl ${isLoaded ? "opacity-0" : "opacity-100"}`}
-        />
-
-        {coverUrl && (
-          <img
-            ref={imageRef}
-            src={coverUrl}
-            alt={photo.title}
-            className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-110 ${isLoaded ? "opacity-100" : "opacity-0"}`}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setIsLoaded(true)}
-            onError={() => setIsLoaded(true)}
-          />
-        )}
-
-        {/* Hover Overlay */}
-        <div className="absolute inset-0 flex flex-col justify-end p-6 transition-opacity duration-300 opacity-0 bg-linear-to-t from-black/80 via-black/20 to-transparent group-hover:opacity-100">
-          <h3 className="text-lg font-bold text-white transition-transform duration-300 transform translate-y-4 group-hover:translate-y-0">
-            {photo.title}
-          </h3>
-          <p className="mt-1 text-sm transition-transform duration-300 delay-75 transform translate-y-4 text-white/80 group-hover:translate-y-0">
-            {photo.date}
-          </p>
-        </div>
-      </Link>
-    </div>
-  );
-});
-
-export default function MasonryGrid({ photos }: MasonryGridProps) {
-  const items = useMemo(
-    () => photos.map((photo, index) => ({ photo, originalIndex: index })),
-    [photos],
-  );
+    return { photo, coverUrl, image, aspectRatio, columnIndex, top, row };
+  });
 
   return (
     <div className={styles.orderedGrid}>
-      {items.map(({ photo, originalIndex }) => (
-        <MasonryItem
-          key={originalIndex}
-          photo={photo}
-          originalIndex={originalIndex}
-        />
+      <div
+        aria-hidden="true"
+        className={styles.mobileSpacer}
+        style={{
+          "--left-height": columns[0].height,
+          "--left-gaps": Math.max(0, columns[0].count - 1),
+          "--right-height": columns[1].height,
+          "--right-gaps": Math.max(0, columns[1].count - 1),
+        } as CSSProperties}
+      />
+      {covers.map(({ photo, coverUrl, image, aspectRatio, columnIndex, top, row }, index) => (
+        <div
+          key={photo.slug}
+          className={`${styles.cover} ${styles.animateIn}`}
+          style={{
+            "--delay": `${index * 100}ms`,
+            "--mobile-column": columnIndex,
+            "--mobile-top": top,
+            "--mobile-row": row,
+          } as CSSProperties}
+        >
+          <Link
+            href={`/photo/${photo.slug}`}
+            prefetch={false}
+            className="relative block overflow-hidden group rounded-2xl bg-white/10"
+            style={{ aspectRatio }}
+          >
+            {coverUrl ? (
+              <ResponsiveImage
+                src={coverUrl}
+                image={image}
+                alt={photo.title}
+                sizes="(min-width: 1280px) 237px, (min-width: 768px) 139px, (min-width: 496px) 212px, calc(50vw - 36px)"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                eager={index === 0}
+              />
+            ) : null}
+            <div className="absolute inset-0 flex flex-col justify-end p-6 transition-opacity duration-300 opacity-0 bg-linear-to-t from-black/80 via-black/20 to-transparent group-hover:opacity-100 group-focus-visible:opacity-100">
+              <h3 className="text-lg font-bold text-white transition-transform duration-300 translate-y-4 group-hover:translate-y-0 group-focus-visible:translate-y-0">
+                {photo.title}
+              </h3>
+              <p className="mt-1 text-sm transition-transform duration-300 delay-75 translate-y-4 text-white/80 group-hover:translate-y-0 group-focus-visible:translate-y-0">
+                {photo.date}
+              </p>
+            </div>
+          </Link>
+        </div>
       ))}
     </div>
   );

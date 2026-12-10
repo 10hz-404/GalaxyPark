@@ -2,6 +2,24 @@
   "buildCommand": "pnpm build",
   "headers": [
     {
+      "headers": [
+        {
+          "value": "public, max-age=31536000, immutable",
+          "key": "Cache-Control"
+        }
+      ],
+      "source": "/_images/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "value": "public, max-age=86400, must-revalidate",
+          "key": "Cache-Control"
+        }
+      ],
+      "source": "/fonts/(.*)"
+    },
+    {
       "source": "/photos/(.*)",
       "headers": [
         {

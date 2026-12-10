@@ -32,7 +32,7 @@ export const Footer = () => {
             <div className="flex-shrink-0">
               <div className="flex flex-col items-end mt-25">
                 {menus.map((menu) => (
-                  <Link key={menu.name} href={menu.path} className="mb-8">
+                  <Link key={menu.name} href={menu.path} prefetch={false} className="mb-8">
                     {menu.name}
                   </Link>
                 ))}

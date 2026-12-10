@@ -1,7 +1,7 @@
 /*
 菜单配置
 */
-export default [
+const menus = [
   {
     name: "HOME",
     path: "/",
@@ -19,3 +19,5 @@ export default [
     path: "/about",
   },
 ];
+
+export default menus;

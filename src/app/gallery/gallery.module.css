@@ -9,7 +9,7 @@
   }
 }
 
-.animate-in {
+.animateIn {
   animation: fadeInUp 0.6s ease-out backwards;
   animation-delay: var(--delay, 0ms);
 }
@@ -21,6 +21,38 @@
   max-width: 2400px;
   margin: 0 auto;
   padding: 8px;
+}
+
+.mobileSpacer {
+  display: none;
+}
+
+@supports (width: 1cqw) {
+  @media (width < 768px) {
+    .orderedGrid {
+      --inset: 8px;
+      --mobile-gap: 8px;
+      --mobile-width: calc((100cqw - var(--mobile-gap)) / 2);
+      position: relative;
+      container-type: inline-size;
+      display: block;
+    }
+
+    .mobileSpacer {
+      display: block;
+      height: max(
+        calc(var(--left-height) * var(--mobile-width) + var(--left-gaps) * var(--mobile-gap)),
+        calc(var(--right-height) * var(--mobile-width) + var(--right-gaps) * var(--mobile-gap))
+      );
+    }
+
+    .cover {
+      position: absolute;
+      width: var(--mobile-width);
+      left: calc(var(--inset) + var(--mobile-column) * (var(--mobile-width) + var(--mobile-gap)));
+      top: calc(var(--inset) + var(--mobile-top) * var(--mobile-width) + var(--mobile-row) * var(--mobile-gap));
+    }
+  }
 }
 
 @media (min-width: 768px) {

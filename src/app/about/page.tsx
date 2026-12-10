@@ -1,7 +1,9 @@
-import React from "react";
-import Image from "next/image";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { getWebImages } from "@/core/images";
 
-export default function AboutRoute() {
+export default async function AboutRoute() {
+  const src = "/content/AboutMe.JPG";
+  const images = await getWebImages();
   return (
     <div className="p-6 xl:p-8" style={{ backgroundColor: "var(--glxp-beige)", color: "var(--glxp-black)" }}>
       <h1 style={{ fontSize: "2rem", fontWeight: "bold", marginBottom: "1.5rem", color: "var(--glxp-yellow)" }}>About Me</h1>
@@ -21,11 +23,12 @@ export default function AboutRoute() {
       </div>
       <div style={{ display: "flex", justifyContent: "center", marginTop: "2rem" }}>
         <div style={{ position: "relative", width: "300px", height: "400px" }}>
-          <Image
-            src="/content/AboutMe.JPG"
+          <ResponsiveImage
+            src={src}
+            image={images[src]}
             alt="About Me"
-            fill
-            style={{ objectFit: "contain" }}
+            sizes="(min-width: 400px) 300px, calc(100vw - 96px)"
+            className="h-full w-full object-contain"
           />
         </div>
       </div>

@@ -33,7 +33,6 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "tailwind.config.js",
     "next.config.mjs",
     ".next/dev/types/**/*.ts"
   ],

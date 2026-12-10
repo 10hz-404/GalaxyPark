@@ -64,10 +64,9 @@ export default async function PostPage(props: Props) {
         <h1 className="text-4xl">{frontmatter.title}</h1>
         <p className="opacity-50">{getLocaleString(frontmatter.date, "en")}</p>
       </div>
-      <WrapperPost
-        content={<MarkdownView />}
-        frontmatter={frontmatter}
-      ></WrapperPost>
+      <WrapperPost>
+        <MarkdownView />
+      </WrapperPost>
     </div>
   );
 }

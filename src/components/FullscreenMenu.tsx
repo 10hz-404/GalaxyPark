@@ -22,7 +22,7 @@ export function FullscreenMenu({ isOpen, onClose }: FullscreenMenuProps) {
         <div className="mx-auto px-7 sm:px-7 lg:px-20">
           <div className="flex items-center justify-between h-20">
             {/* Logo */}
-            <Link href="/">
+            <Link href="/" prefetch={false} onClick={onClose}>
               <div className="flex-shrink-0">
                 <div className="flex items-center cursor-pointer">
                   <Image
@@ -42,6 +42,8 @@ export function FullscreenMenu({ isOpen, onClose }: FullscreenMenuProps) {
 
             {/* 关闭按钮 - 使用响应式类控制大小 */}
             <button
+              type="button"
+              aria-label="关闭菜单"
               onClick={onClose}
               className="inline-flex items-center justify-center p-2 rounded-md clickable"
               aria-expanded={isOpen ? "true" : "false"}
@@ -68,8 +70,11 @@ export function FullscreenMenu({ isOpen, onClose }: FullscreenMenuProps) {
                   </span>
                   <Link
                     href={menu.path}
+                    prefetch={false}
                     className="text-5xl xl:text-9xl text-[var(--glxp-yellow)] font-bold duration-300"
-                    onClick={onClose}
+                    type="button"
+              aria-label="关闭菜单"
+              onClick={onClose}
                   >
                     {menu.name}
                   </Link>

@@ -4,19 +4,17 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "next build --webpack",
-    "start": "next start",
-    "lint": "next lint",
-    "add-photos": "node scripts/add-photos.mjs"
+    "dev": "node scripts/optimize-images.mjs --dev && node scripts/dev.mjs",
+    "build": "node scripts/optimize-images.mjs && next build --webpack",
+    "lint": "eslint .",
+    "add-photos": "node scripts/add-photos.mjs",
+    "optimize-images": "node scripts/optimize-images.mjs --dev"
   },
   "dependencies": {
-    "@heroui/react": "2.8.7",
     "@shikijs/markdown-it": "^3.20.0",
     "@vercel/analytics": "^1.6.1",
     "dayjs": "^1.11.19",
     "fast-glob": "^3.3.3",
-    "fs-extra": "^11.3.3",
     "gray-matter": "^4.0.3",
     "markdown-it": "^14.1.0",
     "markdown-it-table-of-contents": "^1.1.0",
@@ -24,14 +22,11 @@
     "nprogress": "^0.2.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
-    "react-use": "^17.6.0",
     "shiki": "^3.20.0",
     "unplugin-react-markdown": "^0.1.9"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.3",
     "@tailwindcss/postcss": "^4.1.18",
-    "@types/fs-extra": "^11.0.4",
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^25.0.3",
     "@types/nprogress": "^0.2.3",
@@ -46,5 +41,6 @@
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3",
     "vitest": "^4.0.16"
-  }
+  },
+  "packageManager": "pnpm@10.26.2"
 }

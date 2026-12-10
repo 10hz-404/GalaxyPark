@@ -45,9 +45,9 @@ interface PostFrontmatter {
    */
   duration?: string
   /**
-   * page description
+   * 页面描述
    */
   description?: string
   draft?: boolean
-  [key: string]: any
+  [key: string]: unknown
 }

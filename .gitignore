@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 构建生成的响应式图片及索引
+/.generated/
+/public/_images/

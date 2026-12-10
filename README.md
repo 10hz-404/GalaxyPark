@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Galaxy Park
 
-## Getting Started
+Galaxy Park 是一个使用 Next.js 静态导出的个人摄影和博客网站。
 
-First, run the development server:
+## 本地开发
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install --frozen-lockfile
 pnpm dev
-# or
-bun dev
+pnpm lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+电脑可打开 [本地开发站点](http://localhost:3000)。同一局域网内的手机使用 `pnpm dev` 控制台显示的「手机局域网」地址。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+照片原文件放在 `public/photos/`，相册的标题、日期和照片顺序由 `content/photos/*.txt` 控制。新增照片和更新相册后，在运行中的开发环境可以执行 `pnpm optimize-images`，然后刷新页面。构建会自动生成响应式图片。移动端首页使用渐进式 JPEG，其余响应式图片使用 WebP。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 构建和部署
 
-## Learn More
+```bash
+pnpm build
+```
 
-To learn more about Next.js, take a look at the following resources:
+将完整的 `out/` 目录部署到静态服务器。带内容指纹的 `/_images/` 和 `/_next/static/` 适合一年缓存，HTML 以及未带指纹的原始资源使用短缓存或重新验证。Vercel 会读取 `vercel.json` 中的缓存规则。自建服务器可使用以下 Nginx 配置片段，替换 `root` 为实际目录，并保留已配置的 MIME 映射。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```nginx
+root /var/www/galaxypark/out;
+index index.html;
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+gzip on;
+gzip_vary on;
+gzip_types text/css text/plain application/javascript application/json image/svg+xml;
 
-## Deploy on Vercel
+location ~ ^/(_images|_next/static)/ {
+    try_files $uri =404;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+}
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+location / {
+    try_files $uri $uri.html $uri/ =404;
+    add_header Cache-Control "no-cache";
+}
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+error_page 404 /404.html;
+
+location = /24ef9d194f073a60d27e4308f082dbbc.txt {
+    add_header Content-Disposition 'attachment; filename="24ef9d194f073a60d27e4308f082dbbc.txt"';
+}
+```

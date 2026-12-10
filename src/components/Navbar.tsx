@@ -7,46 +7,38 @@ import { FullscreenMenu } from "./FullscreenMenu";
 import { MenuIcon } from "../assets/icons/menu";
 
 export function Navbar() {
-  // Menu State
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  // Scroll State
   const [showReturnToTop, setShowReturnToTop] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [lastScrollY, setLastScrollY] = useState(0);
-
-  // Effect for hydration
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const handleCloseMenu = () => {
-    setIsMenuOpen(false);
-  };
 
   useEffect(() => {
+    let lastScrollY = window.scrollY;
+    let showTop = false;
+    let scrolled = lastScrollY > 10;
+
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
+      const currentY = window.scrollY;
+      const nextShowTop = currentY > 500 && currentY < lastScrollY;
+      const nextScrolled = currentY > 10;
+      lastScrollY = currentY;
 
-      if (currentScrollY <= 500) {
-        // At the top (within 500px), always show Logo
-        setShowReturnToTop(false);
-      } else if (currentScrollY < lastScrollY) {
-        // Scrolling UP and NOT at top -> Show "Return to top"
-        setShowReturnToTop(true);
-      } else {
-        // Scrolling DOWN -> Show Logo
-        setShowReturnToTop(false);
+      if (nextShowTop !== showTop) {
+        showTop = nextShowTop;
+        setShowReturnToTop(showTop);
       }
-      setIsScrolled(currentScrollY > 10);
-      setLastScrollY(currentScrollY);
+      if (nextScrolled !== scrolled) {
+        scrolled = nextScrolled;
+        setIsScrolled(scrolled);
+      }
     };
 
+    const frame = requestAnimationFrame(() => setIsScrolled(scrolled));
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [lastScrollY]);
-
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -73,7 +65,7 @@ export function Navbar() {
                   showReturnToTop ? "-translate-y-4 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
                 }`}
               >
-                <Link href="/">
+                <Link href="/" prefetch={false} tabIndex={showReturnToTop ? -1 : undefined}>
                   <div className="flex-shrink-0 cursor-pointer">
                     <Image
                       src="/logo.svg"
@@ -88,12 +80,14 @@ export function Navbar() {
 
               {/* Return to Top Text - Shows when scrolling up */}
               <button
+                type="button"
+                tabIndex={showReturnToTop ? undefined : -1}
                 onClick={scrollToTop}
                 className={`absolute inset-0 flex items-center justify-start transition-all duration-500 transform ${
                   showReturnToTop ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0 pointer-events-none"
                 }`}
               >
-                 <span className="text-[var(--glxp-beige)] text-lg font-medium whitespace-nowrap">
+                <span className="text-[var(--glxp-beige)] text-lg font-medium whitespace-nowrap">
                   Return to top
                 </span>
               </button>
@@ -101,28 +95,26 @@ export function Navbar() {
 
             {/* Menu Button */}
             <button
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              type="button"
+              aria-label="打开菜单"
+              onClick={() => setIsMenuOpen((open) => !open)}
               className="z-50 inline-flex items-center justify-center p-2 rounded-md clickable"
               aria-expanded={isMenuOpen ? "true" : "false"}
             >
-              {mounted && (
-                <>
-                  <MenuIcon
+              <MenuIcon
                     fill="var(--glxp-beige)"
                     className="w-8 h-8 xl:hidden"
                   />
-                  <span className="hidden xl:block clickable text-[var(--glxp-beige)] text-lg font-medium">
+                 <span className="hidden xl:block clickable text-[var(--glxp-beige)] text-lg font-medium">
                     MENU
                   </span>
-                </>
-              )}
             </button>
           </div>
         </div>
       </nav>
 
       {/* 引入全屏菜单组件 */}
-      <FullscreenMenu isOpen={isMenuOpen} onClose={handleCloseMenu} />
+      <FullscreenMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
     </>
   );
 }

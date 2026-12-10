@@ -1,22 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-export const WeChatGuide = () => {
-  const [isWeChat, setIsWeChat] = useState(false);
+const subscribe = () => () => {};
 
-  useEffect(() => {
-    const ua = navigator.userAgent.toLowerCase();
-    // 判断是否为移动设备
-    const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(ua);
-    // 判断是否在微信环境中
-    const isWeChatBrowser = /micromessenger/i.test(ua);
-    // 只在 PC 端微信环境中显示引导
-    if (isWeChatBrowser && !isMobile) {
-      setIsWeChat(true);
-    }
-  }, []);
+function isDesktopWeChat() {
+  const ua = navigator.userAgent;
+  const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(ua);
+  return /micromessenger/i.test(ua) && !isMobile;
+}
 
+export function WeChatGuide() {
+  const isWeChat = useSyncExternalStore(subscribe, isDesktopWeChat, () => false);
   if (!isWeChat) return null;
 
   return (
@@ -48,4 +43,4 @@ export const WeChatGuide = () => {
       </div>
     </div>
   );
-};
+}
