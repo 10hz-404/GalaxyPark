@@ -61,7 +61,7 @@ export const Footer = () => {
         {/* 联系信息 */}
         <div className="mb-6 text-sm xl:mb-0 xl:text-base xl:flex xl:gap-10">
           <div>
-            <p>1208490466@qq.com</p>
+            <p>GalaxyParkOfficial@163.com</p>
           </div>
         </div>
 

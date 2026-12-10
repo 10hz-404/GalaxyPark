@@ -103,7 +103,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
   .await?;
 
   let mut req = Request::new(SigninRequest {
-      email: "1208490466@qq.com".to_string(),
+      email: "user@example.com".to_string(),
       password: "123456".to_string(),
   });
 
