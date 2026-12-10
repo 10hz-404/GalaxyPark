@@ -101,8 +101,10 @@ async function optimize([url, widths]) {
     if (url === homeUrl) {
       // 旋转后的长边在高像素密度手机上容易选中大图，单独限制移动端的候选尺寸。
       const mobile = await writeVariants(image, input, width, [640, 960, 1280, 1440], "jpeg", 73);
+      const [preview] = await writeVariants(image, input, width, [600], "jpeg", 60);
       const thumbnail = await image.clone().autoOrient().resize({ width: 144, withoutEnlargement: true })
         .webp({ quality: 44 }).toBuffer();
+      entry.preview = preview.url;
       entry.mobile = { variants: mobile, placeholder: `data:image/webp;base64,${thumbnail.toString("base64")}` };
     }
   } catch (error) {

@@ -1,3 +1,4 @@
+import type { ReactEventHandler } from "react";
 import type { WebImage } from "@/core/images";
 
 interface ResponsiveImageProps {
@@ -8,6 +9,8 @@ interface ResponsiveImageProps {
   mobileSizes?: string;
   className?: string;
   eager?: boolean;
+  onLoad?: ReactEventHandler<HTMLImageElement>;
+  onError?: ReactEventHandler<HTMLImageElement>;
 }
 
 export function ResponsiveImage({
@@ -18,6 +21,8 @@ export function ResponsiveImage({
   mobileSizes,
   className,
   eager = false,
+  onLoad,
+  onError,
 }: ResponsiveImageProps) {
   const srcSet = image?.variants
     .map(({ url, width }) => `${url} ${width}w`)
@@ -42,6 +47,8 @@ export function ResponsiveImage({
         fetchPriority={eager ? "high" : undefined}
         decoding="async"
         className={className}
+        onLoad={onLoad}
+        onError={onError}
       />
     </picture>
   );

@@ -2,12 +2,17 @@ import type { CSSProperties } from "react";
 import Footer from "@/components/Footer";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { getWebImages } from "@/core/images";
+import { ProgressiveHomeImage } from "./ProgressiveHomeImage";
+
+const heroClassName = "absolute left-1/2 top-1/2 w-(--home-mobile-width) h-auto -translate-1/2 rotate-90 object-contain max-w-none xl:static xl:w-full xl:h-auto xl:translate-none xl:rotate-0";
 
 export default async function Home() {
   const src = "/content/Home.jpeg";
   const image = (await getWebImages())[src];
   const aspectRatio = image ? image.width / image.height : undefined;
   const mobileWidth = aspectRatio ? `min(100vh, ${aspectRatio * 100}vw)` : "100vh";
+  const sizes = "(min-width: 1423px) 1280px, 90vw";
+  const progressive = (process.env.HOME_IMAGE_MODE ?? "progressive") === "progressive";
 
   return (
     <>
@@ -23,15 +28,26 @@ export default async function Home() {
               style={{ aspectRatio, backgroundImage: `url(${image.mobile.placeholder})` }}
             />
           ) : null}
-          <ResponsiveImage
-            src={src}
-            image={image}
-            alt="Home - Galaxy Park"
-            sizes="(min-width: 1423px) 1280px, 90vw"
-            mobileSizes={mobileWidth}
-            className="absolute left-1/2 top-1/2 w-(--home-mobile-width) h-auto -translate-1/2 rotate-90 object-contain max-w-none xl:static xl:w-full xl:h-auto xl:translate-none xl:rotate-0"
-            eager
-          />
+          {progressive && image?.preview ? (
+            <ProgressiveHomeImage
+              src={src}
+              image={image}
+              preview={image.preview}
+              sizes={sizes}
+              mobileSizes={mobileWidth}
+              className={heroClassName}
+            />
+          ) : (
+            <ResponsiveImage
+              src={src}
+              image={image}
+              alt="Home - Galaxy Park"
+              sizes={sizes}
+              mobileSizes={mobileWidth}
+              className={heroClassName}
+              eager
+            />
+          )}
         </div>
       </div>
       <div className="hidden xl:block">

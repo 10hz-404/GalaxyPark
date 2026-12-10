@@ -36,35 +36,76 @@
   animation: fade-out 150ms ease-in both;
 }
 
-.image {
-  grid-area: 1 / 1;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  visibility: hidden;
+.photoFrame {
+  --loading-gap: 12px;
+  --loading-font-size: 12px;
+  --loading-line-height: 16px;
+  --image-fade: 260ms;
+  --label-space: calc(var(--loading-gap) + var(--loading-line-height));
+  position: relative;
+  isolation: isolate;
+  width: min(
+    100%,
+    calc((100dvh - var(--pad-top) - var(--pad-bottom) - 2 * var(--label-space)) * var(--photo-ratio))
+  );
+  aspect-ratio: var(--photo-ratio);
   cursor: default;
 }
 
+.photoFrame[data-cache-hit] {
+  --image-fade: 0ms;
+}
+
+.image,
+.interference {
+  position: absolute;
+  inset: 0;
+}
+
+.image {
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--image-fade) ease-out;
+}
+
 .image[data-loaded] {
+  opacity: 1;
   visibility: visible;
-  animation: reveal 220ms ease-out both;
 }
 
 .interference {
-  grid-area: 1 / 1;
-  position: relative;
-  isolation: isolate;
-  width: min(100%, calc((100dvh - var(--pad-top) - var(--pad-bottom)) * var(--photo-ratio)));
-  aspect-ratio: var(--photo-ratio);
   overflow: hidden;
   background-color: #24272a;
   background-position: center;
   background-size: 100% 100%;
-  cursor: default;
+  transition: visibility 0s var(--image-fade);
 }
 
-.interference::before,
-.interference::after {
+.photoFrame[data-ready] .interference {
+  visibility: hidden;
+}
+
+.photoFrame[data-ready] .feedback,
+.photoFrame[data-ready] .feedback::before,
+.photoFrame[data-ready] .feedback::after,
+.photoFrame[data-ready] .refraction,
+.photoFrame[data-ready] .refractionSource {
+  animation-play-state: paused;
+}
+
+.feedback {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  animation: fade-in 160ms ease-out both;
+}
+
+.feedback::before,
+.feedback::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -72,18 +113,70 @@
   animation: interference 1.8s steps(1, end) infinite;
 }
 
-.interference::after {
+.feedback::after {
   opacity: 0.55;
   filter: hue-rotate(18deg) saturate(1.4);
   animation: interference 1.3s steps(1, end) -0.55s infinite reverse;
 }
 
-.scanline {
+.refraction {
+  --band-height: 0.22;
+  --sweep-duration: 3.8s;
   position: absolute;
-  inset: -12% 0 auto;
-  height: 12%;
-  background: linear-gradient(transparent, rgb(205 235 255 / 20%) 75%, rgb(205 235 255 / 46%) 80%, transparent);
-  animation: scan 2.3s linear infinite;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform;
+  animation: refraction-sweep var(--sweep-duration) linear infinite;
+}
+
+.refractionBand {
+  height: calc(100% * var(--band-height));
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+.refractionSource {
+  /* 折射层反向移动，使它与底图对齐，只有遮罩扫过照片。 */
+  width: 100%;
+  height: calc(100% / var(--band-height));
+  will-change: transform;
+  animation: refraction-source var(--sweep-duration) linear infinite;
+}
+
+.loadingLabel {
+  position: absolute;
+  top: calc(100% + var(--loading-gap));
+  inset-inline: 0;
+  color: var(--glxp-yellow);
+  font-family: var(--font-english);
+  font-size: var(--loading-font-size);
+  font-weight: 700;
+  line-height: var(--loading-line-height);
+  letter-spacing: 0.04em;
+  text-align: center;
+  pointer-events: none;
+  animation: fade-in 160ms ease-out both;
+}
+
+.loadingDots {
+  display: inline-block;
+  font-family: inherit;
+  animation: loading-dots 1.44s steps(1, end) infinite;
+}
+
+@media (min-width: 80rem) {
+  .photoFrame {
+    --loading-font-size: 14px;
+    --loading-line-height: 18px;
+  }
+}
+
+@keyframes loading-dots {
+  0% { clip-path: inset(0 66.667% 0 0); }
+  25% { clip-path: inset(0 33.333% 0 0); }
+  50% { clip-path: inset(0); }
+  75%, 100% { clip-path: inset(0 100% 0 0); }
 }
 
 @keyframes interference {
@@ -95,8 +188,14 @@
   84% { clip-path: inset(84% 0 7%); transform: translateX(3%) skewX(-7deg); }
 }
 
-@keyframes scan {
-  to { transform: translateY(940%); }
+@keyframes refraction-sweep {
+  from { transform: translateY(-24%); }
+  to { transform: translateY(105%); }
+}
+
+@keyframes refraction-source {
+  from { transform: translateY(24%); }
+  to { transform: translateY(-105%); }
 }
 
 .status {
@@ -108,6 +207,10 @@
   color: rgb(255 255 255 / 80%);
   font-size: 0.875rem;
   pointer-events: none;
+}
+
+:global(html):has(.viewer) {
+  scrollbar-gutter: stable;
 }
 
 :global(html):has(.viewer[open]) {
@@ -124,23 +227,22 @@
   to { opacity: 0; }
 }
 
-@keyframes reveal {
-  from { opacity: 0; transform: scale(0.985); }
-  to { opacity: 1; transform: scale(1); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .viewer[open],
   .viewer[open]::backdrop,
   .viewer[open][data-closing],
   .viewer[open][data-closing]::backdrop,
-  .image[data-loaded] {
+  .loadingLabel,
+  .loadingDots {
     animation: none;
   }
 
-  .interference::before,
-  .interference::after,
-  .scanline {
+  .image,
+  .interference {
+    transition: none;
+  }
+
+  .feedback {
     display: none;
   }
 }

@@ -7,8 +7,8 @@ const menus = [
     path: "/",
   },
   {
-    name: "BLOG",
-    path: "/blog",
+    name: "PROJECT",
+    path: "/project",
   },
   {
     name: "PHOTO",

@@ -105,8 +105,10 @@ a {
     will-change: transform;
   }
 
-  html[data-custom-cursor]:not(:has(dialog[open])),
-  html[data-custom-cursor]:not(:has(dialog[open])) :is(a, button, input[type="submit"], .cursor-pointer) {
+  html[data-custom-cursor]:not(:has(dialog:modal)),
+  html[data-custom-cursor]:not(:has(dialog:modal)) :is(a, button, input[type="submit"], .cursor-pointer),
+  html[data-custom-cursor] dialog:modal:has(> .cursor-dot),
+  html[data-custom-cursor] dialog:modal:has(> .cursor-dot) * {
     cursor: none;
   }
 }
