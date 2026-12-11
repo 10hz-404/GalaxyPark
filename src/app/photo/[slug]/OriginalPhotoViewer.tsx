@@ -19,7 +19,6 @@ interface OriginalPhoto {
   aspectRatio: number;
 }
 
-const slowLoadDelay = 25_000;
 const closeFallbackDelay = 220;
 
 const refractionMask = `url("data:image/svg+xml,${encodeURIComponent(`
@@ -65,13 +64,13 @@ export function OriginalPhotoViewer({ children, animateLoading }: PropsWithChild
   const closeTimer = useRef<number | undefined>(undefined);
   const [photo, setPhoto] = useState<OriginalPhoto | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string>();
-  const [status, setStatus] = useState<"loading" | "slow" | "loaded" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
   const [showLoadingProgress, setShowLoadingProgress] = useState(false);
   const [retry, setRetry] = useState(0);
 
   useEffect(/** 组件离开页面时登记关闭定时器清理。 */ () => /** 清理可能尚未触发的关闭兜底定时器。 */ () => window.clearTimeout(closeTimer.current), []);
 
-  useEffect(/** 控制未缓存原图的进度条和慢加载提示。 */ () => {
+  useEffect(/** 在原图仍需加载时启用进度条，等待实际加载结果。 */ () => {
     const dialog = dialogRef.current;
     const image = originalRef.current;
     if (!dialog || !image || !photo || status !== "loading") return;
@@ -83,15 +82,8 @@ export function OriginalPhotoViewer({ children, animateLoading }: PropsWithChild
     const frame = window.requestAnimationFrame(/** 首帧检查图片与缓存状态，避免复开时闪出过渡。 */ () => {
       if (isPending() && !loadedUrls.current.has(image.src)) setShowLoadingProgress(true);
     });
-    const slowTimer = window.setTimeout(/** 等待过久时显示重试入口。 */ () => {
-      if (!isPending()) return;
-      setShowLoadingProgress(false);
-      setStatus("slow");
-    }, slowLoadDelay);
-
     return /** 相册切换或状态变化后取消旧请求的界面回调。 */ () => {
       window.cancelAnimationFrame(frame);
-      window.clearTimeout(slowTimer);
     };
   }, [photo, retry, status]);
 
@@ -216,7 +208,7 @@ export function OriginalPhotoViewer({ children, animateLoading }: PropsWithChild
             className={styles.photoFrame}
             data-ready={status === "loaded" ? "" : undefined}
             data-loading-feedback={showLoadingAnimation ? "" : undefined}
-            style={{ "--photo-ratio": photo.aspectRatio, "--loading-duration": `${slowLoadDelay}ms` } as CSSProperties}
+            style={{ "--photo-ratio": photo.aspectRatio } as CSSProperties}
           >
             <div
               aria-hidden="true"
@@ -252,9 +244,9 @@ export function OriginalPhotoViewer({ children, animateLoading }: PropsWithChild
                 <div className={styles.progressFill} />
               </div>
             ) : null}
-            {status === "slow" || status === "error" ? (
+            {status === "error" ? (
               <div className={styles.status}>
-                <span role="status">{status === "slow" ? "原图加载较慢" : "原图加载失败"}</span>
+                <span role="status">原图加载失败</span>
                 <button type="button" onClick={/** 使用新的请求标识重新加载当前原图。 */ () => {
                   setShowLoadingProgress(false);
                   setRetry(Date.now());

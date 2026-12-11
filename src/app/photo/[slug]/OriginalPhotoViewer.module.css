@@ -160,8 +160,8 @@
   height: 100%;
   background: var(--glxp-yellow);
   transform: translateX(-88%);
-  animation: fill-progress var(--loading-duration)
-    cubic-bezier(0.14, 0.62, 0.28, 1) both;
+  /* 先推进到接近完成，再等待图片实际加载结束。 */
+  animation: fill-progress 25s cubic-bezier(0.14, 0.62, 0.28, 1) both;
 }
 
 .progressFill::after {
