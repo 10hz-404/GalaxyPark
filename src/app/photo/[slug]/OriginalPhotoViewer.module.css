@@ -37,16 +37,16 @@
 }
 
 .photoFrame {
-  --loading-gap: 12px;
-  --loading-font-size: 12px;
-  --loading-line-height: 16px;
+  --photo-gap: 28px;
   --image-fade: 260ms;
-  --label-space: calc(var(--loading-gap) + var(--loading-line-height));
   position: relative;
   isolation: isolate;
   width: min(
     100%,
-    calc((100dvh - var(--pad-top) - var(--pad-bottom) - 2 * var(--label-space)) * var(--photo-ratio))
+    calc(
+      (100dvh - var(--pad-top) - var(--pad-bottom) - 2 * var(--photo-gap)) *
+        var(--photo-ratio)
+    )
   );
   aspect-ratio: var(--photo-ratio);
   cursor: default;
@@ -94,7 +94,7 @@
 :is(.photoFrame[data-ready], .viewer[data-closing]) .feedback::after,
 :is(.photoFrame[data-ready], .viewer[data-closing]) .refraction,
 :is(.photoFrame[data-ready], .viewer[data-closing]) .refractionSource,
-.viewer[data-closing] .loadingDots {
+.viewer[data-closing] .progressFill {
   animation-play-state: paused;
 }
 
@@ -121,8 +121,8 @@
 }
 
 .refraction {
-  --band-height: 0.22;
-  --sweep-duration: 3.8s;
+  --band-height: 0.1;
+  --sweep-duration: 10s;
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -145,58 +145,106 @@
   animation: refraction-source var(--sweep-duration) linear infinite;
 }
 
-.loadingLabel {
+.progress {
   position: absolute;
-  top: calc(100% + var(--loading-gap));
-  inset-inline: 0;
-  color: var(--glxp-yellow);
-  font-family: var(--font-english);
-  font-size: var(--loading-font-size);
-  font-weight: 700;
-  line-height: var(--loading-line-height);
-  letter-spacing: 0.04em;
-  text-align: center;
+  inset: 0 0 auto;
+  z-index: 4;
+  height: 3px;
+  clip-path: inset(0 0 -8px);
   pointer-events: none;
-  animation: fade-in 160ms ease-out both;
 }
 
-.loadingDots {
-  display: inline-block;
-  font-family: inherit;
-  animation: loading-dots 1.44s steps(1, end) infinite;
+.progressFill {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--glxp-yellow);
+  transform: translateX(-88%);
+  animation: fill-progress var(--loading-duration)
+    cubic-bezier(0.14, 0.62, 0.28, 1) both;
+}
+
+.progressFill::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100px, 100%);
+  box-shadow: var(--progress-glow);
+  transform: rotate(3deg) translateY(-4px);
+}
+
+.photoFrame[data-ready] .progress {
+  animation: fade-out 220ms ease-in both;
+}
+
+.photoFrame[data-ready] .progressFill {
+  animation: none;
+  transform: none;
 }
 
 @media (min-width: 80rem) {
   .photoFrame {
-    --loading-font-size: 14px;
-    --loading-line-height: 18px;
+    --photo-gap: 30px;
+  }
+
+  .progress {
+    height: 4px;
   }
 }
 
-@keyframes loading-dots {
-  0% { clip-path: inset(0 66.667% 0 0); }
-  25% { clip-path: inset(0 33.333% 0 0); }
-  50% { clip-path: inset(0); }
-  75%, 100% { clip-path: inset(0 100% 0 0); }
+@keyframes fill-progress {
+  from {
+    transform: translateX(-88%);
+  }
+  to {
+    transform: translateX(-8%);
+  }
 }
 
 @keyframes interference {
-  0%, 100% { clip-path: inset(8% 0 81%); transform: translateX(-2.5%) skewX(-8deg); }
-  15% { clip-path: inset(22% 0 74%); transform: translateX(2%); }
-  32% { clip-path: inset(35% 0 55%); transform: translateX(-3.5%) skewX(7deg); }
-  50% { clip-path: inset(56% 0 39%); transform: translateX(2.5%); }
-  67% { clip-path: inset(69% 0 20%); transform: translateX(-2%); }
-  84% { clip-path: inset(84% 0 7%); transform: translateX(3%) skewX(-7deg); }
+  0%,
+  100% {
+    clip-path: inset(8% 0 81%);
+    transform: translateX(-2.5%) skewX(-8deg);
+  }
+  15% {
+    clip-path: inset(22% 0 74%);
+    transform: translateX(2%);
+  }
+  32% {
+    clip-path: inset(35% 0 55%);
+    transform: translateX(-3.5%) skewX(7deg);
+  }
+  50% {
+    clip-path: inset(56% 0 39%);
+    transform: translateX(2.5%);
+  }
+  67% {
+    clip-path: inset(69% 0 20%);
+    transform: translateX(-2%);
+  }
+  84% {
+    clip-path: inset(84% 0 7%);
+    transform: translateX(3%) skewX(-7deg);
+  }
 }
 
 @keyframes refraction-sweep {
-  from { transform: translateY(-24%); }
-  to { transform: translateY(105%); }
+  from {
+    transform: translateY(-24%);
+  }
+  to {
+    transform: translateY(105%);
+  }
 }
 
 @keyframes refraction-source {
-  from { transform: translateY(24%); }
-  to { transform: translateY(-105%); }
+  from {
+    transform: translateY(24%);
+  }
+  to {
+    transform: translateY(-105%);
+  }
 }
 
 .status {
@@ -236,13 +284,21 @@
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes fade-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -250,9 +306,12 @@
   .viewer[open]::backdrop,
   .viewer[open][data-closing],
   .viewer[open][data-closing]::backdrop,
-  .loadingLabel,
-  .loadingDots {
+  .progressFill {
     animation: none;
+  }
+
+  .photoFrame[data-ready] .progress {
+    display: none;
   }
 
   .image,

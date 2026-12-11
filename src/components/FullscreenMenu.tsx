@@ -11,7 +11,7 @@ interface FullscreenMenuProps {
 export function FullscreenMenu({ isOpen, onClose }: FullscreenMenuProps) {
   return (
     <div
-      className={`fixed inset-0 bg-[var(--glxp-orange)] z-[100] flex flex-col transition-all duration-700 ease-in-out ${
+      className={`fixed inset-0 bg-[var(--glxp-orange)] z-[100] flex flex-col transition-all duration-500 ease-in-out ${
         isOpen
           ? "opacity-100 visible transform translate-y-0"
           : "opacity-100 invisible transform -translate-y-full"
@@ -73,8 +73,8 @@ export function FullscreenMenu({ isOpen, onClose }: FullscreenMenuProps) {
                     prefetch={false}
                     className="text-5xl xl:text-9xl text-[var(--glxp-yellow)] font-bold duration-300"
                     type="button"
-              aria-label="关闭菜单"
-              onClick={onClose}
+                    aria-label="关闭菜单"
+                    onClick={onClose}
                   >
                     {menu.name}
                   </Link>

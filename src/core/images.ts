@@ -10,6 +10,7 @@ export interface WebImage {
   width: number;
   height: number;
   variants: ImageVariant[];
+  placeholder?: string;
   preview?: string;
   mobile?: {
     variants: ImageVariant[];

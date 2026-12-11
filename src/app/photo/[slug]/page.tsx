@@ -46,6 +46,7 @@ export default async function PhotoPage({ params }: Props) {
             key={`${url}-${index}`}
             type="button"
             data-original-photo={url}
+            data-original-placeholder={images[url]?.placeholder}
             aria-haspopup="dialog"
             aria-label={`查看原图：${photo.title}，第 ${index + 1} 张`}
             className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--glxp-yellow)] [&>picture]:block"

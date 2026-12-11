@@ -93,6 +93,13 @@ async function optimize([url, widths]) {
     const entry = { width, height, variants: [] };
     manifest[url] = entry;
 
+    if (url.startsWith("/photos/")) {
+      const placeholder = await image.clone().autoOrient()
+        .resize({ width: 24, height: 24, fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 40 }).toBuffer();
+      entry.placeholder = `data:image/webp;base64,${placeholder.toString("base64")}`;
+    }
+
     // 保留动图播放和格式兼容性。
     if ((metadata.pages ?? 1) > 1) return;
 

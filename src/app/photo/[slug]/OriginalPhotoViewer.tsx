@@ -15,11 +15,11 @@ import styles from "./OriginalPhotoViewer.module.css";
 interface OriginalPhoto {
   url: string;
   alt: string;
-  previewSrc?: string;
+  placeholder?: string;
   aspectRatio: number;
 }
 
-const slowLoadDelay = 20_000;
+const slowLoadDelay = 25_000;
 const closeFallbackDelay = 220;
 
 const refractionMask = `url("data:image/svg+xml,${encodeURIComponent(`
@@ -57,10 +57,12 @@ function LiquidRefraction({ src }: { src: string }) {
 export function OriginalPhotoViewer({ children }: PropsWithChildren) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const originalRef = useRef<HTMLImageElement>(null);
+  const thumbnailRef = useRef<HTMLImageElement | null>(null);
   const loadedUrls = useRef(new Set<string>());
   const pointerTrigger = useRef<HTMLButtonElement | null>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   const [photo, setPhoto] = useState<OriginalPhoto | null>(null);
+  const [previewSrc, setPreviewSrc] = useState<string>();
   const [status, setStatus] = useState<"loading" | "slow" | "loaded" | "error">("loading");
   const [showLoadingFeedback, setShowLoadingFeedback] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -93,6 +95,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
   const originalSrc = photo && retry && photo.url.startsWith("/photos/")
     ? `${photo.url}${photo.url.includes("?") ? "&" : "?"}retry=${retry}`
     : photo?.url;
+  const preview = previewSrc ?? photo?.placeholder;
 
   function finishPhoto(event: SyntheticEvent<HTMLImageElement>, result: "loaded" | "error") {
     const dialog = dialogRef.current;
@@ -127,14 +130,27 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     setStatus("loading");
     setShowLoadingFeedback(false);
     setRetry(0);
+    thumbnailRef.current = thumbnail;
+    setPreviewSrc(thumbnail?.complete && thumbnail.naturalWidth
+      ? thumbnail.currentSrc || thumbnail.src
+      : undefined);
     setPhoto({
       url,
       alt: thumbnail?.alt ?? "原图",
-      previewSrc: thumbnail?.complete && thumbnail.naturalWidth ? thumbnail.currentSrc : undefined,
+      placeholder: button.dataset.originalPlaceholder,
       aspectRatio: width && height ? width / height : 1.5,
     });
     dialog.removeAttribute("data-closing");
     dialog.showModal();
+  }
+
+  function updatePreview(event: SyntheticEvent<HTMLDivElement>) {
+    const thumbnail = thumbnailRef.current;
+    const dialog = dialogRef.current;
+    if (thumbnail && event.target === thumbnail && thumbnail.naturalWidth &&
+      dialog?.open && !dialog.hasAttribute("data-closing")) {
+      setPreviewSrc(thumbnail.currentSrc || thumbnail.src);
+    }
   }
 
   function closePhoto() {
@@ -160,7 +176,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
 
   return (
     <>
-      <div className="w-full space-y-4 xl:w-2/3" onClick={openPhoto}>
+      <div className="w-full space-y-4 xl:w-2/3" onClick={openPhoto} onLoadCapture={updatePreview}>
         {children}
       </div>
 
@@ -182,6 +198,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
           const trigger = pointerTrigger.current;
           if (trigger && document.activeElement === trigger) trigger.blur();
           pointerTrigger.current = null;
+          thumbnailRef.current = null;
           setPhoto(null);
         }}
       >
@@ -190,16 +207,16 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
             className={styles.photoFrame}
             data-ready={status === "loaded" ? "" : undefined}
             data-loading-feedback={showLoadingFeedback ? "" : undefined}
-            style={{ "--photo-ratio": photo.aspectRatio } as CSSProperties}
+            style={{ "--photo-ratio": photo.aspectRatio, "--loading-duration": `${slowLoadDelay}ms` } as CSSProperties}
           >
             <div
               aria-hidden="true"
               className={styles.interference}
-              style={photo.previewSrc ? { backgroundImage: `url("${photo.previewSrc}")` } : undefined}
+              style={preview ? { backgroundImage: `url("${preview}")` } : undefined}
             >
-              {showLoadingFeedback ? (
+              {showLoadingFeedback && previewSrc ? (
                 <div className={styles.feedback}>
-                  {photo.previewSrc ? <LiquidRefraction src={photo.previewSrc} /> : null}
+                  <LiquidRefraction src={previewSrc} />
                 </div>
               ) : null}
             </div>
@@ -217,11 +234,14 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
                 onError={(event) => finishPhoto(event, "error")}
               />
             ) : null}
-            {status === "loading" && showLoadingFeedback ? (
-              <p role="status" lang="en" className={styles.loadingLabel}>
-                loading
-                <span className={styles.loadingDots} aria-hidden="true">...</span>
-              </p>
+            {showLoadingFeedback ? (
+              <div
+                className={styles.progress}
+                role={status === "loading" ? "progressbar" : undefined}
+                aria-label={status === "loading" ? "正在加载原图" : undefined}
+              >
+                <div className={styles.progressFill} />
+              </div>
             ) : null}
             {status === "slow" || status === "error" ? (
               <div className={styles.status}>
