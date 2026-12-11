@@ -41,7 +41,7 @@ const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.avif', '.JP
 
 // 读取目录中的所有图片文件
 const files = fs.readdirSync(photosDir)
-  .filter(file => {
+  .filter(/** 过滤出站点支持的图片扩展名。 */ file => {
     const ext = path.extname(file);
     return imageExtensions.includes(ext);
   })
@@ -53,7 +53,7 @@ if (files.length === 0) {
 }
 
 // 生成图片链接格式
-const photoLinks = files.map(file => `"/photos/${numberParam}/${file}"`);
+const photoLinks = files.map(/** 将本机照片路径转换为相册文本中的站点路径。 */ file => `"/photos/${numberParam}/${file}"`);
 
 // 读取现有文件内容
 let content = fs.readFileSync(contentFile, 'utf-8');
@@ -87,4 +87,4 @@ fs.writeFileSync(contentFile, newContent, 'utf-8');
 
 console.log(`✅ 成功添加 ${files.length} 张图片到 ${contentFile}`);
 console.log('添加的图片:');
-files.forEach(file => console.log(`  - /photos/${numberParam}/${file}`));
+files.forEach(/** 将实际添加的文件逐项输出到命令行。 */ file => console.log(`  - /photos/${numberParam}/${file}`));

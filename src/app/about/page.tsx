@@ -1,6 +1,7 @@
 import { ResponsiveImage } from "@/components/ResponsiveImage";
 import { getWebImages } from "@/core/images";
 
+/** 读取关于页照片规格并渲染主页介绍。 */
 export default async function AboutRoute() {
   const src = "/content/AboutMe.JPG";
   const images = await getWebImages();

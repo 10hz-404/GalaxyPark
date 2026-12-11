@@ -1,24 +1,18 @@
-// string.js slugify drops non ascii chars so we have to
-// use a custom implementation here
 import { remove } from "diacritics";
 
 const rControl = /[\u0000-\u001F]/g;
 const rSpecial = /[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'<>,.?/]+/g;
 
+/** 把文章标题转换为统一的目录和标题锚点。 */
 export function slugify(str) {
   return (
     remove(str)
-      // Remove control characters
       .replace(rControl, "")
-      // Replace special characters
       .replace(rSpecial, "-")
-      // Remove continuos separators
       .replace(/-{2,}/g, "-")
-      // Remove prefixing and trailing separtors
       .replace(/^-+|-+$/g, "")
-      // ensure it doesn't start with a number (#121)
+      // 数字开头的锚点补上下划线，保持旧文章链接格式。
       .replace(/^(\d)/, "_$1")
-      // lowercase
       .toLowerCase()
   );
 }

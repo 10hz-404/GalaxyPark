@@ -13,6 +13,12 @@ interface ResponsiveImageProps {
   onError?: ReactEventHandler<HTMLImageElement>;
 }
 
+/** 将构建生成的图片候选转换为带宽度描述符的 srcset。 */
+function buildSrcSet(variants: WebImage["variants"] | undefined) {
+  return variants?.map(/** 建立实际文件 URL 和像素宽度的对应关系。 */ ({ url, width }) => `${url} ${width}w`).join(", ");
+}
+
+/** 使用构建生成的图片候选和原图地址渲染原生 picture。 */
 export function ResponsiveImage({
   src,
   image,
@@ -24,12 +30,8 @@ export function ResponsiveImage({
   onLoad,
   onError,
 }: ResponsiveImageProps) {
-  const srcSet = image?.variants
-    .map(({ url, width }) => `${url} ${width}w`)
-    .join(", ");
-  const mobileSrcSet = image?.mobile?.variants
-    .map(({ url, width }) => `${url} ${width}w`)
-    .join(", ");
+  const srcSet = buildSrcSet(image?.variants);
+  const mobileSrcSet = buildSrcSet(image?.mobile?.variants);
 
   return (
     <picture>

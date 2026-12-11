@@ -14,6 +14,7 @@ const albumsDir = path.resolve("content/photos");
 const homeUrl = "/content/Home.jpeg";
 
 const albums = (await readdir(albumsDir)).filter(
+  /** 构建生产站点时排除仅供本地调试的相册。 */
   (file) => file.endsWith(".txt") && !(production && file.endsWith(".dev.txt")),
 );
 const widthsByUrl = new Map([
@@ -43,6 +44,7 @@ const manifest = Object.create(null);
 const usedFiles = new Set();
 let generated = 0;
 
+/** 按目标尺寸生成图片变体，并复用已有的内容指纹文件。 */
 async function writeVariants(image, input, width, widths, format, quality) {
   const jpeg = format === "jpeg";
   const options = jpeg ? { quality, mozjpeg: true, progressive: true } : { quality, effort: 4 };
@@ -54,7 +56,7 @@ async function writeVariants(image, input, width, widths, format, quality) {
     .slice(0, 20);
   const variants = [];
 
-  for (const size of [...new Set([...widths].map((value) => Math.min(value, width)))].sort((a, b) => a - b)) {
+  for (const size of [...new Set([...widths].map(/** 根据原图宽度裁掉无法生成的更大尺寸。 */ (value) => Math.min(value, width)))].sort(/** 将候选宽度按升序写入清单。 */ (a, b) => a - b)) {
     const name = `${fingerprint}-${size}.${jpeg ? "jpg" : "webp"}`;
     const target = path.join(outputDir, name);
     if (!existsSync(target)) {
@@ -79,6 +81,7 @@ async function writeVariants(image, input, width, widths, format, quality) {
   return variants;
 }
 
+/** 读取本地原图并为各页面准备尺寸、变体和占位图。 */
 async function optimize([url, widths]) {
   const source = path.resolve(publicDir, "." + url);
   if (!source.startsWith(publicDir + path.sep)) {
@@ -121,7 +124,7 @@ async function optimize([url, widths]) {
 
 let position = 0;
 await Promise.all(
-  Array.from({ length: 3 }, async () => {
+  Array.from({ length: 3 }, /** 从共享序号领取下一张原图，限制同时解码的数量。 */ async () => {
     while (position < entries.length) await optimize(entries[position++]);
   }),
 );

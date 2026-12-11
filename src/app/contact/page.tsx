@@ -1,5 +1,6 @@
 import React from "react";
 
+/** 渲染现有的联系页标题和说明。 */
 export default function ContactRoute() {
   return (
     <div>

@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import Script from "next/script";
 import { Suspense } from "react";
 import { Navbar } from "@/components/Navbar";
 import { WeChatGuide } from "@/components/WeChatGuide";
 import CustomCursor from "@/components/CustomCursor";
 import Footer from "@/components/Footer";
 import { NProgressBar } from "@/components/NProgressBar";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next";
 
 // 添加本地NeueMachina字体作为默认英文字体
 const neueMachina = localFont({
@@ -40,13 +39,12 @@ export const metadata: Metadata = {
   description: "LinYao's WebSite",
 };
 
+/** 为所有路由提供字体、导航、页脚和全局交互。 */
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const analyticsEnabled = process.env.NODE_ENV === "production" && process.env.ENABLE_SITE_ANALYTICS === "1";
-
   // 浏览器扩展可能在 React 接管页面之前给根节点写入属性。
   return (
     <html
@@ -61,20 +59,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        {analyticsEnabled ? (
-          <>
-            <Analytics />
-            <Script id="microsoft-clarity" strategy="afterInteractive">
-              {`
-                (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-                })(window, document, "clarity", "script", "wegwvydhyy");
-              `}
-            </Script>
-          </>
-        ) : null}
+        <SiteAnalytics />
         <Suspense fallback={null}>
           <NProgressBar />
         </Suspense>

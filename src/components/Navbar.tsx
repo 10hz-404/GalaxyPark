@@ -6,16 +6,18 @@ import { useState, useEffect } from "react";
 import { FullscreenMenu } from "./FullscreenMenu";
 import { MenuIcon } from "../assets/icons/menu";
 
+/** 展示固定导航并控制全屏菜单与返回顶部入口。 */
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showReturnToTop, setShowReturnToTop] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  useEffect(() => {
+  useEffect(/** 订阅滚动并同步导航的背景和返回顶部状态。 */ () => {
     let lastScrollY = window.scrollY;
     let showTop = false;
     let scrolled = lastScrollY > 10;
 
+    /** 根据滚动位置和方向更新导航状态。 */
     const handleScroll = () => {
       const currentY = window.scrollY;
       const nextShowTop = currentY > 500 && currentY < lastScrollY;
@@ -32,13 +34,14 @@ export function Navbar() {
       }
     };
 
-    const frame = requestAnimationFrame(() => setIsScrolled(scrolled));
+    const frame = requestAnimationFrame(/** 下一帧同步初次挂载时的滚动状态。 */ () => setIsScrolled(scrolled));
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
+    return /** 清除延时更新和滚动监听。 */ () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
+  /** 平滑滚动到当前页面顶部。 */
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -97,7 +100,7 @@ export function Navbar() {
             <button
               type="button"
               aria-label="打开菜单"
-              onClick={() => setIsMenuOpen((open) => !open)}
+              onClick={/** 切换全屏导航的展开状态。 */ () => setIsMenuOpen(/** 基于上次状态决定新的菜单状态。 */ (open) => !open)}
               className="z-50 inline-flex items-center justify-center p-2 rounded-md clickable"
               aria-expanded={isMenuOpen ? "true" : "false"}
             >
@@ -114,7 +117,7 @@ export function Navbar() {
       </nav>
 
       {/* 引入全屏菜单组件 */}
-      <FullscreenMenu isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+      <FullscreenMenu isOpen={isMenuOpen} onClose={/** 关闭全屏导航。 */ () => setIsMenuOpen(false)} />
     </>
   );
 }

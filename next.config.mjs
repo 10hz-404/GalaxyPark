@@ -1,15 +1,4 @@
-import Shiki from "@shikijs/markdown-it";
-import anchor from "markdown-it-anchor";
-import TOC from "markdown-it-table-of-contents";
-import Markdown from "unplugin-react-markdown/webpack";
-
-import { slugify } from "./scripts/slugify.js";
-
-function parseMetaString(_metaString, _code, lang) {
-  return {
-    dataLanguage: lang,
-  };
-}
+import { createMarkdownPlugin } from "./scripts/markdown.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -18,46 +7,9 @@ const nextConfig = {
     unoptimized: true,
   },
   reactCompiler: true,
-  webpack: (config) => {
-    config.plugins.push(
-      Markdown({
-        markdownItOptions: {
-          breaks: true,
-          xhtmlOut: true,
-        },
-        markdownItSetup: async (md) => {
-          md.use(anchor, {
-            slugify,
-            permalink: anchor.permalink.linkInsideHeader({
-              symbol: "#",
-              renderAttrs: () => ({ "aria-hidden": "true" }),
-            }),
-          });
-
-          md.use(TOC, {
-            includeLevel: [1, 2, 3, 4],
-            slugify,
-            containerHeaderHtml:
-              '<div class="table-of-contents-anchor"><span class="icon-[ri--menu-2-fill]"></span></div>',
-          });
-
-          md.use(
-            await Shiki({
-              themes: {
-                light: "vitesse-dark",
-                dark: "vitesse-dark",
-              },
-              theme: {
-                colorReplacements: {
-                  "#2e3440ff": "#282a2d",
-                },
-              },
-              parseMetaString,
-            }),
-          );
-        },
-      }),
-    );
+  /** 保留静态导出配置，并在 Webpack 处理项目文章时加入 Markdown 插件。 */
+  webpack(config) {
+    config.plugins.push(createMarkdownPlugin());
     return config;
   },
 };

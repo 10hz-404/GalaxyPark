@@ -10,6 +10,7 @@ interface PreviewImage {
   alt: string;
 }
 
+/** 解码当前地址锚点并滚动到正文对应标题。 */
 function scrollToHash() {
   if (!location.hash) return;
 
@@ -23,19 +24,21 @@ function scrollToHash() {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 }
 
+/** 为 Markdown 正文提供站内导航、标题锚点和图片预览。 */
 export function WrapperPost({ children }: PropsWithChildren) {
   const router = useRouter();
   const [preview, setPreview] = useState<PreviewImage | null>(null);
 
-  useEffect(() => {
+  useEffect(/** 在首次渲染和地址锚点变化时定位文章内容。 */ () => {
     const frame = window.requestAnimationFrame(scrollToHash);
     window.addEventListener("hashchange", scrollToHash);
-    return () => {
+    return /** 卸载文章时取消初始定位和地址监听。 */ () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("hashchange", scrollToHash);
     };
   }, []);
 
+  /** 分发正文点击并保留浏览器默认的修饰键操作。 */
   function handleClick(event: MouseEvent<HTMLElement>) {
     const target = event.target;
     if (!(target instanceof Element)) return;
@@ -69,11 +72,11 @@ export function WrapperPost({ children }: PropsWithChildren) {
         <dialog
           aria-label="图片预览"
           className={styles.preview}
-          ref={(dialog) => {
+          ref={/** 在原生预览弹窗挂载时打开模态层。 */ (dialog) => {
             if (dialog && !dialog.open) dialog.showModal();
           }}
-          onClose={() => setPreview(null)}
-          onClick={(event) => {
+          onClose={/** 弹窗关闭后释放当前预览状态。 */ () => setPreview(null)}
+          onClick={/** 点击图片外部时关闭正文预览。 */ (event) => {
             if (event.target === event.currentTarget) event.currentTarget.close();
           }}
         >

@@ -6,6 +6,7 @@ import { ProgressiveHomeImage } from "./ProgressiveHomeImage";
 
 const heroClassName = "absolute left-1/2 top-1/2 w-(--home-mobile-width) h-auto -translate-1/2 rotate-90 object-contain max-w-none xl:static xl:w-full xl:h-auto xl:translate-none xl:rotate-0";
 
+/** 根据构建环境为首页选择渐进或省带宽的图片加载模式。 */
 export default async function Home() {
   const src = "/content/Home.jpeg";
   const image = (await getWebImages())[src];

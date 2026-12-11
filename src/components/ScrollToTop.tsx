@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import styles from "./ScrollToTop.module.css";
 
+/** 按滚动距离显示独立的返回顶部按钮。 */
 function ScrollToTop() {
   const [isVisible, setIsVisible] = useState(true);
 
-  useEffect(() => {
+  useEffect(/** 挂载和清理按钮所需的滚动监听。 */ () => {
+    /** 根据当前滚动距离更新按钮显隐。 */
     const toggleVisibility = () => {
       if (window.scrollY > 300) {
         setIsVisible(true);
@@ -15,9 +17,10 @@ function ScrollToTop() {
     };
 
     window.addEventListener("scroll", toggleVisibility);
-    return () => window.removeEventListener("scroll", toggleVisibility);
+    return /** 卸载按钮时移除滚动监听。 */ () => window.removeEventListener("scroll", toggleVisibility);
   }, []);
 
+  /** 平滑返回当前页面顶部。 */
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,

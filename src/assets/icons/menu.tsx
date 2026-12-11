@@ -3,6 +3,7 @@ interface SVGProps {
   className?: string;
 }
 
+/** 绘制可由调用方指定颜色和尺寸的菜单图标。 */
 export function MenuIcon(props: SVGProps) {
   return (
     <>

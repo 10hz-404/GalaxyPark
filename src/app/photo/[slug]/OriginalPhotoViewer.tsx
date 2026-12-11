@@ -32,6 +32,7 @@ const refractionMask = `url("data:image/svg+xml,${encodeURIComponent(`
   </svg>
 `)}")`;
 
+/** 用 SVG 位移滤镜绘制沿 Z 形路径扫过预览图的液态扭曲。 */
 function LiquidRefraction({ src }: { src: string }) {
   const distortion = `${useId()}-distortion`;
 
@@ -54,7 +55,8 @@ function LiquidRefraction({ src }: { src: string }) {
   );
 }
 
-export function OriginalPhotoViewer({ children }: PropsWithChildren) {
+/** 管理相册原图弹窗及预览、加载和重试状态。 */
+export function OriginalPhotoViewer({ children, animateLoading }: PropsWithChildren<{ animateLoading: boolean }>) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const originalRef = useRef<HTMLImageElement>(null);
   const thumbnailRef = useRef<HTMLImageElement | null>(null);
@@ -64,29 +66,30 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
   const [photo, setPhoto] = useState<OriginalPhoto | null>(null);
   const [previewSrc, setPreviewSrc] = useState<string>();
   const [status, setStatus] = useState<"loading" | "slow" | "loaded" | "error">("loading");
-  const [showLoadingFeedback, setShowLoadingFeedback] = useState(false);
+  const [showLoadingProgress, setShowLoadingProgress] = useState(false);
   const [retry, setRetry] = useState(0);
 
-  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+  useEffect(/** 组件离开页面时登记关闭定时器清理。 */ () => /** 清理可能尚未触发的关闭兜底定时器。 */ () => window.clearTimeout(closeTimer.current), []);
 
-  useEffect(() => {
+  useEffect(/** 控制未缓存原图的进度条和慢加载提示。 */ () => {
     const dialog = dialogRef.current;
     const image = originalRef.current;
     if (!dialog || !image || !photo || status !== "loading") return;
 
+    /** 判断当前请求是否仍属于已打开的原图预览。 */
     const isPending = () => originalRef.current === image && !image.complete &&
       dialog.open && !dialog.hasAttribute("data-closing");
     // 已经显示过的原图复开时先保留静态预览，避免缓存读取期间闪出特效。
-    const frame = window.requestAnimationFrame(() => {
-      if (isPending() && !loadedUrls.current.has(image.src)) setShowLoadingFeedback(true);
+    const frame = window.requestAnimationFrame(/** 首帧检查图片与缓存状态，避免复开时闪出过渡。 */ () => {
+      if (isPending() && !loadedUrls.current.has(image.src)) setShowLoadingProgress(true);
     });
-    const slowTimer = window.setTimeout(() => {
+    const slowTimer = window.setTimeout(/** 等待过久时显示重试入口。 */ () => {
       if (!isPending()) return;
-      setShowLoadingFeedback(false);
+      setShowLoadingProgress(false);
       setStatus("slow");
     }, slowLoadDelay);
 
-    return () => {
+    return /** 相册切换或状态变化后取消旧请求的界面回调。 */ () => {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(slowTimer);
     };
@@ -96,7 +99,9 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     ? `${photo.url}${photo.url.includes("?") ? "&" : "?"}retry=${retry}`
     : photo?.url;
   const preview = previewSrc ?? photo?.placeholder;
+  const showLoadingAnimation = animateLoading && showLoadingProgress;
 
+  /** 记录当前原图的加载结果，并忽略旧请求事件。 */
   function finishPhoto(event: SyntheticEvent<HTMLImageElement>, result: "loaded" | "error") {
     const dialog = dialogRef.current;
     const image = event.currentTarget;
@@ -105,11 +110,12 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
       loadedUrls.current.add(image.src);
     } else {
       loadedUrls.current.delete(image.src);
-      setShowLoadingFeedback(false);
+      setShowLoadingProgress(false);
     }
     setStatus(result);
   }
 
+  /** 识别点击的相册按钮并以可用的缩略图打开原图。 */
   function openPhoto(event: MouseEvent<HTMLDivElement>) {
     const dialog = dialogRef.current;
     const target = event.target;
@@ -128,7 +134,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     if (!fromPointer) button.focus({ preventScroll: true });
 
     setStatus("loading");
-    setShowLoadingFeedback(false);
+    setShowLoadingProgress(false);
     setRetry(0);
     thumbnailRef.current = thumbnail;
     setPreviewSrc(thumbnail?.complete && thumbnail.naturalWidth
@@ -144,6 +150,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     dialog.showModal();
   }
 
+  /** 缩略图稍后加载完成时升级当前弹窗底图。 */
   function updatePreview(event: SyntheticEvent<HTMLDivElement>) {
     const thumbnail = thumbnailRef.current;
     const dialog = dialogRef.current;
@@ -153,6 +160,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     }
   }
 
+  /** 播放关闭过渡并确保原生弹窗最终关闭。 */
   function closePhoto() {
     const dialog = dialogRef.current;
     if (!dialog?.open || dialog.hasAttribute("data-closing")) return;
@@ -163,6 +171,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
       dialog.close();
       return;
     }
+    /** 只允许当前这次关闭操作收尾一次。 */
     const finishClose = () => {
       if (closeTimer.current !== timer) return;
       closeTimer.current = undefined;
@@ -171,7 +180,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
     };
     const timer = window.setTimeout(finishClose, closeFallbackDelay);
     closeTimer.current = timer;
-    void Promise.allSettled(animations.map(({ finished }) => finished)).then(finishClose);
+    void Promise.allSettled(animations.map(/** 获取需要等待的弹窗动画完成信号。 */ ({ finished }) => finished)).then(finishClose);
   }
 
   return (
@@ -186,14 +195,14 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
         aria-busy={photo !== null && status === "loading"}
         lang="zh-CN"
         className={styles.viewer}
-        onClick={(event) => {
+        onClick={/** 点击照片外的区域时关闭弹窗。 */ (event) => {
           if (event.target === event.currentTarget) closePhoto();
         }}
-        onCancel={(event) => {
+        onCancel={/** 将 Esc 关闭交给同一套退出过渡。 */ (event) => {
           event.preventDefault();
           closePhoto();
         }}
-        onClose={(event) => {
+        onClose={/** 清理已关闭弹窗的相册状态和触屏触发焦点。 */ (event) => {
           if (event.currentTarget.open) return;
           const trigger = pointerTrigger.current;
           if (trigger && document.activeElement === trigger) trigger.blur();
@@ -206,7 +215,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
           <div
             className={styles.photoFrame}
             data-ready={status === "loaded" ? "" : undefined}
-            data-loading-feedback={showLoadingFeedback ? "" : undefined}
+            data-loading-feedback={showLoadingAnimation ? "" : undefined}
             style={{ "--photo-ratio": photo.aspectRatio, "--loading-duration": `${slowLoadDelay}ms` } as CSSProperties}
           >
             <div
@@ -214,7 +223,7 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
               className={styles.interference}
               style={preview ? { backgroundImage: `url("${preview}")` } : undefined}
             >
-              {showLoadingFeedback && previewSrc ? (
+              {showLoadingAnimation && previewSrc ? (
                 <div className={styles.feedback}>
                   <LiquidRefraction src={previewSrc} />
                 </div>
@@ -230,11 +239,11 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
                 decoding="async"
                 className={styles.image}
                 data-loaded={status === "loaded" ? "" : undefined}
-                onLoad={(event) => finishPhoto(event, "loaded")}
-                onError={(event) => finishPhoto(event, "error")}
+                onLoad={/** 将原图完成事件转入已加载状态。 */ (event) => finishPhoto(event, "loaded")}
+                onError={/** 将原图失败事件转入重试状态。 */ (event) => finishPhoto(event, "error")}
               />
             ) : null}
-            {showLoadingFeedback ? (
+            {showLoadingProgress ? (
               <div
                 className={styles.progress}
                 role={status === "loading" ? "progressbar" : undefined}
@@ -246,8 +255,8 @@ export function OriginalPhotoViewer({ children }: PropsWithChildren) {
             {status === "slow" || status === "error" ? (
               <div className={styles.status}>
                 <span role="status">{status === "slow" ? "原图加载较慢" : "原图加载失败"}</span>
-                <button type="button" onClick={() => {
-                  setShowLoadingFeedback(false);
+                <button type="button" onClick={/** 使用新的请求标识重新加载当前原图。 */ () => {
+                  setShowLoadingProgress(false);
                   setRetry(Date.now());
                   setStatus("loading");
                 }}>重试</button>

@@ -7,6 +7,7 @@ const dateFormatter = new Intl.DateTimeFormat("en", {
   day: "numeric",
 });
 
+/** 将文章按年份分组并渲染项目列表。 */
 export async function PostList() {
   const postsByYear = new Map<number, PostFrontmatter[]>();
   for (const post of await getPostList()) {
@@ -18,7 +19,7 @@ export async function PostList() {
 
   return (
     <div lang="blog">
-      {[...postsByYear].map(([year, posts]) => (
+      {[...postsByYear].map(/** 输出每个年份及其下的项目条目。 */ ([year, posts]) => (
         <section aria-label={String(year)} key={year}>
           <div className="relative h-20 -z-10">
             <span className="absolute font-bold text-transparent -left-12 top-4 text-9xl text-stroke-hex-aaa opacity-10">
@@ -26,7 +27,7 @@ export async function PostList() {
             </span>
           </div>
           <ul>
-            {posts.map((post) => (
+            {posts.map(/** 渲染链接到文章详情的标题和发布日期。 */ (post) => (
               <li key={post.slug}>
                 <Link
                   href={`/posts/${post.slug}`}

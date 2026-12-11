@@ -2,8 +2,9 @@ import React from "react";
 import Link from "next/link";
 import menus from "../config/menus";
 
+/** 展示项目标识、移动端导航和社交入口。 */
 export const Footer = () => {
-  const currentYear = new Date().getFullYear();
+  const copyrightYear = Math.max(2027, new Date().getFullYear());
 
   return (
     <footer>
@@ -31,7 +32,7 @@ export const Footer = () => {
 
             <div className="flex-shrink-0">
               <div className="flex flex-col items-end mt-25">
-                {menus.map((menu) => (
+                {menus.map(/** 用共享菜单定义生成页脚导航链接。 */ (menu) => (
                   <Link key={menu.name} href={menu.path} prefetch={false} className="mb-8">
                     {menu.name}
                   </Link>
@@ -85,7 +86,7 @@ export const Footer = () => {
           </div>
 
           {/* 版权 */}
-          <p>© {currentYear} Only GalaxyPark Limited</p>
+          <p>© {copyrightYear} Only GalaxyPark Limited</p>
         </div>
 
         {/* 桌面端社交媒体链接 */}

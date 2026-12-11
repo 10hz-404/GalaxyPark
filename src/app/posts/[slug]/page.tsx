@@ -10,7 +10,7 @@ interface Props {
   }>;
 }
 
-// dynamic metadata
+/** 使用文章元数据生成页面标题、描述和分享标题。 */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
 
@@ -32,11 +32,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return metadata;
 }
 
+/** 列出静态构建需要生成的文章详情。 */
 export async function generateStaticParams() {
   const slugs = await getSlugs();
-  return slugs.map((slug) => ({ slug }));
+  return slugs.map(/** 将文章文件名转换为动态路由参数。 */ (slug) => ({ slug }));
 }
 
+/** 加载指定地址对应的已编译 Markdown 模块。 */
 async function getPost(slug: string) {
   try {
     return await import(`@/../content/posts/${slug}.md`);
@@ -46,6 +48,7 @@ async function getPost(slug: string) {
   }
 }
 
+/** 渲染文章标题、日期和正文。 */
 export default async function PostPage(props: Props) {
   const { slug } = await props.params;
   const postModule = await getPost(slug);
@@ -54,6 +57,7 @@ export default async function PostPage(props: Props) {
 
   const { default: MarkdownView, frontmatter } = postModule;
 
+  /** 按指定语言格式化文章日期。 */
   function getLocaleString(date: Date | string, lang: string) {
     return dayjs(date).toDate().toLocaleString(lang, { dateStyle: "medium" });
   }

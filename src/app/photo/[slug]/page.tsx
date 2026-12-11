@@ -9,6 +9,7 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
+/** 从相册标题和正文生成页面元数据。 */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const photo = await getPhotoBySlug(slug);
@@ -20,10 +21,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** 列出静态导出需要预渲染的相册地址。 */
 export async function generateStaticParams() {
-  return (await getPhotoList()).map(({ slug }) => ({ slug }));
+  return (await getPhotoList()).map(/** 将相册地址标识转换为动态路由参数。 */ ({ slug }) => ({ slug }));
 }
 
+/** 渲染相册说明和支持原图查看的响应式照片。 */
 export default async function PhotoPage({ params }: Props) {
   const { slug } = await params;
   const [photo, images] = await Promise.all([getPhotoBySlug(slug), getWebImages()]);
@@ -40,8 +43,8 @@ export default async function PhotoPage({ params }: Props) {
         <p className="leading-relaxed whitespace-pre-line">{photo.content}</p>
       </div>
 
-      <OriginalPhotoViewer>
-        {photo.photoUrls.map((url, index) => (
+      <OriginalPhotoViewer animateLoading={process.env.ENABLE_ORIGINAL_PHOTO_LOADING_ANIMATION !== "0"}>
+        {photo.photoUrls.map(/** 保持相册文本中的顺序并标记原图地址。 */ (url, index) => (
           <button
             key={`${url}-${index}`}
             type="button"

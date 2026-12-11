@@ -9,6 +9,7 @@ interface MasonryGridProps {
   images: Record<string, WebImage>;
 }
 
+/** 为相册封面计算移动端双列位置并按原顺序输出。 */
 export default function MasonryGrid({ photos, images }: MasonryGridProps) {
   const columns = [
     { height: 0, count: 0 },
@@ -17,12 +18,12 @@ export default function MasonryGrid({ photos, images }: MasonryGridProps) {
 
   const nominalCoverWidth = 160;
   const mobileGap = 8;
-  const covers = photos.map((photo) => {
+  const covers = photos.map(/** 将每张封面放到当前较短的一列。 */ (photo) => {
     const [coverUrl] = photo.photoUrls;
     const image = images[coverUrl];
     const aspectRatio = image ? image.width / image.height : 1.5;
     // 用等宽卡片的相对高度排列两列，实际像素位置由容器宽度确定。
-    const [left, right] = columns.map(({ height, count }) => height * nominalCoverWidth + count * mobileGap);
+    const [left, right] = columns.map(/** 用基准宽度和间距估算两列的当前总高度。 */ ({ height, count }) => height * nominalCoverWidth + count * mobileGap);
     const columnIndex = left <= right ? 0 : 1;
     const column = columns[columnIndex];
     const top = column.height;
@@ -46,7 +47,7 @@ export default function MasonryGrid({ photos, images }: MasonryGridProps) {
           "--right-gaps": Math.max(0, columns[1].count - 1),
         } as CSSProperties}
       />
-      {covers.map(({ photo, coverUrl, image, aspectRatio, columnIndex, top, row }, index) => (
+      {covers.map(/** 根据预先计算的位置输出可进入相册的封面。 */ ({ photo, coverUrl, image, aspectRatio, columnIndex, top, row }, index) => (
         <div
           key={photo.slug}
           className={`${styles.cover} ${styles.animateIn}`}

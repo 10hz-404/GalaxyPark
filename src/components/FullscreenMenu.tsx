@@ -8,6 +8,7 @@ interface FullscreenMenuProps {
   onClose: () => void;
 }
 
+/** 渲染从顶部展开的全屏导航。 */
 export function FullscreenMenu({ isOpen, onClose }: FullscreenMenuProps) {
   return (
     <div
@@ -62,7 +63,7 @@ export function FullscreenMenu({ isOpen, onClose }: FullscreenMenuProps) {
         <div className="flex flex-col items-start w-full h-full pl-6 pt-15 xl:items-end xl:justify-center xl:pr-40">
           {/* 菜单项*/}
           <nav className="menu-items">
-            {menus.map((menu, index) => (
+            {menus.map(/** 按共享导航顺序展示菜单项和编号。 */ (menu, index) => (
               <div key={menu.name} className="mb-8">
                 <div className="flex items-center gap-6 xl:gap-8">
                   <span className="text-[var(--glxp-yellow)] italic text-2xl xl:text-4xl font-bold">

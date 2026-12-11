@@ -2,16 +2,19 @@
 
 import { useSyncExternalStore } from "react";
 
-const subscribe = () => () => {};
+/** 提供稳定的空订阅，浏览器身份在当前页面会话中固定。 */
+const subscribe = () => /** 固定快照无需释放浏览器监听。 */ () => {};
 
+/** 判断访问者是否使用微信桌面内置浏览器。 */
 function isDesktopWeChat() {
   const ua = navigator.userAgent;
   const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(ua);
   return /micromessenger/i.test(ua) && !isMobile;
 }
 
+/** 向微信桌面端用户展示用外部浏览器打开的提示。 */
 export function WeChatGuide() {
-  const isWeChat = useSyncExternalStore(subscribe, isDesktopWeChat, () => false);
+  const isWeChat = useSyncExternalStore(subscribe, isDesktopWeChat, /** 静态渲染时不读取浏览器环境。 */ () => false);
   if (!isWeChat) return null;
 
   return (

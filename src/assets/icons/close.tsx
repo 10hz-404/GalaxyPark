@@ -3,6 +3,7 @@ interface SVGProps {
   className?: string;
 }
 
+/** 绘制可由调用方指定颜色和尺寸的关闭图标。 */
 export function CloseIcon(props: SVGProps) {
   return (
     <>
